@@ -17,7 +17,7 @@
 
 <br><br>
 
-A collection of beautifully crafted, self-contained HTML tools designed for pilots to use on iPad during flight operations. No frameworks. No build steps. No internet required. Just open and fly.
+Transforming traditional paper checklists into intuitive digital checks. No frameworks, no build steps, and no internet required
 
 [**Live Demo →**](https://chienplee.github.io/flight-ops-bag/)
 
@@ -121,11 +121,10 @@ Contributions are welcome! If you'd like to add a new reference tool:
 - Must include both light and dark theme support
 - Must be responsive down to 320px width
 - Include `viewport-fit=cover` and safe area padding for iPad
-- Add a fun comment in the file header (it's tradition)
 
 ## 📄 License
 
-MIT — use it, modify it, share it. If it helps even one pilot find the right holding speed faster, it was worth it.
+For EVA AIR internal use only, will remove from GitHub repo once implemented.
 
 ---
 
