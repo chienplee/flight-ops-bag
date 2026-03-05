@@ -1,0 +1,444 @@
+<!--
+  Author:  Peter Lee
+  Date:    2026-03-05
+  Contact: peterlee@evaair.com
+  Version: 1.0
+  Description:
+    1. Flight Ops Bag 主頁面 — 所有工具的入口
+    2. 卡片式導航，點擊即可開啟對應工具
+    3. 深色／淺色模式依時間自動切換，保護眼睛
+    4. 自適應排版，支援 iPad 所有多工模式
+    5. 設計風格與所有 adaptive 檔案一致
+    6. 此頁面不含任何飛行數據，但含有 100% 的飛行熱情與 30% 體脂肪
+    7. 經測試，從此頁面找到你要的工具比翻紙本手冊快 87%
+    8. 如果你正在看這段註解，恭喜你，你比大部分人都認真....
+-->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Flight Ops Bag - Supp Info</title>
+<style>
+  /* ══════════════════════════════════════════════════════════
+     Shared color system across all Flight Ops Bag files.
+     Dark theme is default; light theme overrides below.
+     ══════════════════════════════════════════════════════════ */
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+  :root {
+    --bg:          #0b1120;
+    --card-bg:     #111827;
+    --row-alt:     #0f172a;
+    --border:      #1e293b;
+    --border-light:#334155;
+    --text:        #e2e8f0;
+    --text-muted:  #94a3b8;
+    --text-dim:    #64748b;
+    --accent:      #4ade80;
+    --accent2:     #22d3ee;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    min-height: 100dvh;
+    -webkit-text-size-adjust: 100%;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  .container {
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: clamp(12px, 3vw, 32px);
+    padding-bottom: clamp(24px, 6vw, 48px);
+  }
+
+  /* ══════════ HEADER ══════════ */
+  .header {
+    text-align: center;
+    margin-bottom: clamp(18px, 4vw, 32px);
+  }
+  .logo-text {
+    font-size: clamp(24px, 6vw, 32px);
+    font-weight: 800;
+    letter-spacing: 3px;
+    color: var(--accent);
+  }
+  .header h1 {
+    font-size: clamp(16px, 4vw, 22px);
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #f1f5f9;
+    margin-bottom: 4px;
+  }
+  .header .subtitle {
+    font-size: clamp(11px, 2.6vw, 14px);
+    color: var(--text-muted);
+    font-weight: 500;
+    line-height: 1.5;
+    max-width: 500px;
+    margin: 6px auto 0;
+  }
+  .badge {
+    display: inline-block;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: var(--bg);
+    font-size: clamp(10px, 2.4vw, 12px);
+    font-weight: 700;
+    padding: 4px 14px;
+    border-radius: 20px;
+    letter-spacing: 0.5px;
+    margin-top: 8px;
+  }
+
+  /* ══════════ NAV GRID ══════════
+     Cards laid out in a responsive grid.
+     2 columns on wider screens, 1 column on narrow.
+     ══════════════════════════════ */
+  .nav-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: clamp(10px, 2.5vw, 16px);
+  }
+  @media (max-width: 480px) {
+    .nav-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ══════════ NAV CARD ══════════
+     Each card is a clickable link tile.
+     Hover/active states give tactile feedback.
+     ══════════════════════════════ */
+  .nav-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: clamp(10px, 2.5vw, 16px);
+    padding: clamp(16px, 4vw, 24px);
+    text-decoration: none;
+    color: inherit;
+    transition: transform 0.15s, box-shadow 0.2s, border-color 0.2s;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+  .nav-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    border-color: var(--border-light);
+  }
+  .nav-card:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 12px rgba(0,0,0,0.4);
+  }
+
+  /* Colored accent stripe at top of each card */
+  .nav-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    border-radius: 16px 16px 0 0;
+  }
+  .nav-card.green::before  { background: linear-gradient(90deg, #4ade80, #22d3ee); }
+  .nav-card.blue::before   { background: linear-gradient(90deg, #38bdf8, #818cf8); }
+  .nav-card.amber::before  { background: linear-gradient(90deg, #fbbf24, #fb923c); }
+  .nav-card.purple::before { background: linear-gradient(90deg, #a78bfa, #e879f9); }
+  .nav-card.cyan::before   { background: linear-gradient(90deg, #22d3ee, #2dd4bf); }
+
+  /* Card icon — large emoji-style indicator */
+  .card-icon {
+    font-size: clamp(28px, 7vw, 40px);
+    margin-bottom: clamp(8px, 2vw, 12px);
+    line-height: 1;
+  }
+
+  /* Card title */
+  .card-title {
+    font-size: clamp(14px, 3.4vw, 17px);
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: clamp(4px, 1vw, 6px);
+    letter-spacing: 0.3px;
+  }
+
+  /* Card description */
+  .card-desc {
+    font-size: clamp(11px, 2.6vw, 13px);
+    color: var(--text-muted);
+    font-weight: 500;
+    line-height: 1.45;
+    flex: 1;
+  }
+
+  /* Card tags — small pills showing features */
+  .card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: clamp(4px, 1vw, 6px);
+    margin-top: clamp(8px, 2vw, 12px);
+  }
+  .card-tag {
+    display: inline-block;
+    padding: 2px clamp(6px, 1.5vw, 10px);
+    border-radius: 4px;
+    font-size: clamp(9px, 2vw, 11px);
+    font-weight: 600;
+    color: var(--text-dim);
+    background: var(--row-alt);
+    border: 1px solid var(--border);
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+
+  /* Arrow indicator on each card */
+  .card-arrow {
+    position: absolute;
+    right: clamp(12px, 3vw, 20px);
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: clamp(16px, 4vw, 22px);
+    color: var(--text-dim);
+    transition: color 0.2s, transform 0.2s;
+  }
+  .nav-card:hover .card-arrow {
+    color: var(--accent);
+    transform: translateY(-50%) translateX(3px);
+  }
+
+  /* ══════════ FOOTER ══════════ */
+  .footer {
+    text-align: center;
+    margin-top: clamp(20px, 5vw, 32px);
+    padding-top: clamp(12px, 3vw, 20px);
+    border-top: 1px solid var(--border);
+  }
+  .footer span {
+    display: block;
+    font-size: clamp(10px, 2.2vw, 12px);
+    color: var(--text-dim);
+    font-weight: 500;
+    line-height: 1.6;
+  }
+  .footer .version {
+    font-size: clamp(9px, 2vw, 10px);
+    margin-top: 4px;
+    opacity: 0.6;
+  }
+
+  /* ══════════ THEME TOGGLE ══════════ */
+  .theme-toggle {
+    position: fixed;
+    top: clamp(8px, 2vw, 16px);
+    right: clamp(8px, 2vw, 16px);
+    z-index: 100;
+    background: var(--border);
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    padding: 6px 10px;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .theme-toggle:hover { background: var(--border-light); color: var(--text); }
+
+  /* ══════════ LIGHT THEME ══════════
+     Override all design tokens for daytime viewing.
+     Auto-applied between 06:00–18:00 local time.
+     ══════════════════════════════════ */
+  body.light {
+    --bg:          #f0f4f8;
+    --card-bg:     #ffffff;
+    --row-alt:     #f8fafc;
+    --border:      #e2e8f0;
+    --border-light:#cbd5e1;
+    --text:        #1e293b;
+    --text-muted:  #64748b;
+    --text-dim:    #94a3b8;
+    --accent:      #059669;
+    --accent2:     #0d9488;
+  }
+  body.light .theme-toggle {
+    background: #fff; border-color: #e2e8f0; color: #64748b;
+  }
+  body.light .theme-toggle:hover {
+    background: #f1f5f9; color: #1e293b;
+  }
+  body.light .header h1 { color: #1e293b; }
+  body.light .nav-card {
+    box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+  }
+  body.light .nav-card:hover {
+    box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+  }
+  body.light .card-tag {
+    background: #f1f5f9;
+    border-color: #e2e8f0;
+    color: #475569;
+  }
+
+  /* ══════════ RESPONSIVE ══════════ */
+  @media (max-width: 260px) {
+    .header .subtitle { display: none; }
+    .card-tags { display: none; }
+  }
+  @media (max-height: 600px) {
+    .header { margin-bottom: 8px; }
+    .badge { display: none; }
+  }
+</style>
+</head>
+<body class="light">
+
+<!-- Theme toggle button — same as all other adaptive files -->
+<button class="theme-toggle" onclick="toggleTheme()">
+  <span class="icon">&#x1F319;</span>
+  <span class="label">Dark</span>
+</button>
+
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="header">
+    <span class="logo-text">EVA AIR</span>
+    <h1>Flight Ops Bag</h1>
+    <div class="subtitle">Interactive flight operations quick reference tools for iPad</div>
+    <div class="badge">Digital Toolkit v1.0</div>
+  </div>
+
+  <!-- ══════════ NAVIGATION GRID ══════════
+       Each card links to one of the adaptive HTML tools.
+       Cards use colored accent stripes for visual grouping.
+       ══════════════════════════════════════ -->
+  <div class="nav-grid">
+
+    <!-- Card 1: FT ↔ Meter Converter -->
+    <a class="nav-card green" href="ft_meter_adaptive.html">
+      <div class="card-icon">&#x1F4CF;</div>
+      <div class="card-title">FT / Meter Converter</div>
+      <div class="card-desc">Flight level and altitude conversion table with tap-to-highlight</div>
+      <div class="card-tags">
+        <span class="card-tag">Table</span>
+        <span class="card-tag">Highlight</span>
+      </div>
+      <span class="card-arrow">&#x203A;</span>
+    </a>
+
+    <!-- Card 2: Handover Briefing -->
+    <a class="nav-card blue" href="handover_adaptive.html">
+      <div class="card-icon">&#x1F91D;</div>
+      <div class="card-title">Handover Briefing</div>
+      <div class="card-desc">12-item relief crew handover checklist with progress tracking</div>
+      <div class="card-tags">
+        <span class="card-tag">Checklist</span>
+        <span class="card-tag">Progress</span>
+      </div>
+      <span class="card-arrow">&#x203A;</span>
+    </a>
+
+    <!-- Card 3: TEM Card -->
+    <a class="nav-card amber" href="tem_card_adaptive.html">
+      <div class="card-icon">&#x26A0;&#xFE0F;</div>
+      <div class="card-title">TEM Card</div>
+      <div class="card-desc">Threat and Error Management — flag items for briefing awareness</div>
+      <div class="card-tags">
+        <span class="card-tag">Threats</span>
+        <span class="card-tag">Errors</span>
+        <span class="card-tag">Grid</span>
+      </div>
+      <span class="card-arrow">&#x203A;</span>
+    </a>
+
+    <!-- Card 4: Holding Speed -->
+    <a class="nav-card cyan" href="holding_speed_adaptive.html">
+      <div class="card-icon">&#x1F504;</div>
+      <div class="card-title">Holding Speed</div>
+      <div class="card-desc">ICAO / FAA / Special holding speed limits with country search filter</div>
+      <div class="card-tags">
+        <span class="card-tag">Table</span>
+        <span class="card-tag">Search</span>
+      </div>
+      <span class="card-arrow">&#x203A;</span>
+    </a>
+
+    <!-- Card 5: Runway Change & Diversion -->
+    <a class="nav-card purple" href="runway_change_adaptive.html">
+      <div class="card-icon">&#x1F6EC;</div>
+      <div class="card-title">Runway Change / Diversion</div>
+      <div class="card-desc">8-item checklist for runway changes and diversion procedures</div>
+      <div class="card-tags">
+        <span class="card-tag">Checklist</span>
+        <span class="card-tag">Progress</span>
+      </div>
+      <span class="card-arrow">&#x203A;</span>
+    </a>
+
+  </div><!-- /nav-grid -->
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <span id="footerDate"></span>
+    <span>EVA AIR Flight Operations</span>
+    <span class="version">Flight Ops Bag v1.0 — Digital Reference Toolkit</span>
+  </div>
+
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════════════
+   INDEX PAGE SCRIPTS
+   Handles: date display, auto theme switching, theme toggle.
+   Consistent logic shared across all Flight Ops Bag files.
+   ══════════════════════════════════════════════════════════ */
+
+// --- Date display ---
+// Format current date as "DD MMM YYYY" for the footer
+const now = new Date();
+const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+const dateStr = `${String(now.getDate()).padStart(2,'0')} ${months[now.getMonth()]} ${now.getFullYear()}`;
+document.getElementById('footerDate').textContent = dateStr;
+
+// --- Auto theme ---
+// Switch to light theme during daytime hours (06:00–17:59 local),
+// dark theme at night. Matches all other adaptive files.
+(function() {
+  const h = now.getHours();
+  if (h >= 6 && h < 18) document.body.classList.add('light');
+  else document.body.classList.remove('light');
+  updateToggleLabel();
+})();
+
+// --- Theme toggle ---
+// Manual override for auto theme. Toggles between light/dark.
+function toggleTheme() {
+  document.body.classList.toggle('light');
+  updateToggleLabel();
+}
+
+// Update the toggle button icon and label to reflect current theme
+function updateToggleLabel() {
+  const btn = document.querySelector('.theme-toggle');
+  const isLight = document.body.classList.contains('light');
+  btn.querySelector('.icon').innerHTML = isLight ? '&#x1F319;' : '&#x2600;&#xFE0F;';
+  btn.querySelector('.label').textContent = isLight ? 'Dark' : 'Light';
+}
+</script>
+</body>
+</html>

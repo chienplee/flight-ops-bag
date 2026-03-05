@@ -1,0 +1,870 @@
+<!--
+  Author:  Peter Lee
+  Date:    2026-03-05
+  Contact: peterlee@evaair.com
+  Version: 1.0
+  Description:
+    1. Holding Speed 快速查表 — 依 ICAO / FAA / Special 分類
+    2. 點擊列可高亮，方便快速確認對應速度限制
+    3. 深色／淺色模式依時間自動切換，保護眼睛
+    4. 自適應排版，支援 iPad 所有多工模式
+    5. 設計風格與 ft_meter_adaptive.html 一致
+    6. 此表格在 holding pattern 中開發完成，繞了三圈才寫好
+    7. 可使用搜尋快速選擇對應之FIR
+-->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>EVA AIR — Holding Speed</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+  :root {
+    --bg:          #0b1120;
+    --card-bg:     #111827;
+    --row-alt:     #0f172a;
+    --border:      #1e293b;
+    --border-light:#334155;
+    --text:        #e2e8f0;
+    --text-muted:  #94a3b8;
+    --text-dim:    #64748b;
+    --accent:      #4ade80;
+    --accent2:     #22d3ee;
+    --highlight:       rgba(250, 204, 21, 0.25);
+    --highlight-border:#facc15;
+    --tab-icao:    #38bdf8;
+    --tab-faa:     #a78bfa;
+    --tab-special: #fb923c;
+    --speed:       #4ade80;
+    --alt-color:   #38bdf8;
+    --item-fs:     clamp(14px, 3.4vw, 17px);
+    --item-py:     clamp(10px, 2.2vw, 14px);
+    --item-px:     clamp(12px, 3vw, 20px);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    min-height: 100dvh;
+    -webkit-text-size-adjust: 100%;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  .container {
+    width: 100%;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: clamp(8px, 2vw, 24px);
+    padding-bottom: clamp(20px, 5vw, 40px);
+  }
+
+  /* ══════════ HEADER ══════════ */
+  .header {
+    text-align: center;
+    margin-bottom: clamp(10px, 2.5vw, 20px);
+  }
+  .logo-text {
+    font-size: clamp(20px, 5vw, 26px);
+    font-weight: 800;
+    letter-spacing: 3px;
+    color: var(--accent);
+  }
+  .header h1 {
+    font-size: clamp(15px, 3.8vw, 20px);
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #f1f5f9;
+    margin-bottom: 2px;
+  }
+  .header .subtitle {
+    font-size: clamp(11px, 2.6vw, 13px);
+    color: var(--text-muted);
+    font-weight: 500;
+    line-height: 1.4;
+    max-width: 500px;
+    margin: 4px auto 0;
+  }
+  .badge {
+    display: inline-block;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: var(--bg);
+    font-size: clamp(10px, 2.4vw, 12px);
+    font-weight: 700;
+    padding: 4px 14px;
+    border-radius: 20px;
+    letter-spacing: 0.5px;
+    margin-top: 6px;
+  }
+
+  /* ══════════ SECTION BANNER ══════════ */
+  .section-banner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: clamp(10px, 2.5vw, 14px) var(--item-px);
+    font-size: clamp(12px, 3vw, 15px);
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    border-radius: clamp(8px, 2vw, 14px) clamp(8px, 2vw, 14px) 0 0;
+    margin-top: clamp(14px, 3.5vw, 22px);
+  }
+  .section-banner .dot {
+    width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+  }
+  .section-banner.icao { background: linear-gradient(135deg, #0c4a6e, #0369a1); color: #fff; }
+  .section-banner.icao .dot { background: var(--tab-icao); }
+  .section-banner.faa { background: linear-gradient(135deg, #4c1d95, #7c3aed); color: #fff; }
+  .section-banner.faa .dot { background: var(--tab-faa); }
+  .section-banner.special { background: linear-gradient(135deg, #9a3412, #ea580c); color: #fff; }
+  .section-banner.special .dot { background: var(--tab-special); }
+  .section-banner .banner-sub {
+    font-size: clamp(10px, 2.2vw, 12px);
+    font-weight: 500;
+    opacity: 0.8;
+    letter-spacing: 0;
+    text-transform: none;
+    margin-left: auto;
+  }
+
+  /* ══════════ CARD ══════════ */
+  .card {
+    background: var(--card-bg);
+    border-radius: 0 0 clamp(8px, 2vw, 14px) clamp(8px, 2vw, 14px);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-top: none;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+    margin-bottom: clamp(4px, 1vw, 8px);
+  }
+
+  /* ══════════ COUNTRY TAGS ══════════ */
+  .country-bar {
+    padding: clamp(8px, 2vw, 12px) var(--item-px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: clamp(4px, 1vw, 6px);
+    align-items: center;
+  }
+  .country-bar-label {
+    font-size: clamp(10px, 2.2vw, 11px);
+    font-weight: 600;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-right: 4px;
+    flex-shrink: 0;
+  }
+  .country-tag {
+    display: inline-block;
+    padding: clamp(2px, 0.5vw, 3px) clamp(6px, 1.5vw, 10px);
+    border-radius: 4px;
+    font-size: clamp(10px, 2.2vw, 12px);
+    font-weight: 500;
+    color: var(--text-muted);
+    background: var(--row-alt);
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .country-tag.star::after {
+    content: '*';
+    color: var(--tab-special);
+    font-weight: 700;
+    margin-left: 1px;
+  }
+
+  /* ══════════ SPEED ROWS ══════════ */
+  .speed-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.12s;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  .speed-row:last-child { border-bottom: none; }
+  .speed-row:nth-child(even) { background: var(--row-alt); }
+  .speed-row:active { background: var(--border); }
+
+  .speed-row .cell {
+    padding: var(--item-py) var(--item-px);
+    display: flex;
+    align-items: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .speed-row .cell-alt {
+    font-size: var(--item-fs);
+    font-weight: 500;
+    color: var(--alt-color);
+  }
+  .speed-row .cell-speed {
+    font-size: clamp(16px, 4vw, 20px);
+    font-weight: 800;
+    color: var(--speed);
+    justify-content: flex-end;
+  }
+
+  /* Column headers */
+  .col-headers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--border);
+    border-bottom: 1px solid var(--border-light);
+  }
+  .col-headers span {
+    padding: clamp(5px, 1.2vw, 8px) var(--item-px);
+    font-size: clamp(10px, 2.2vw, 12px);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+  }
+  .col-headers span:last-child { text-align: right; }
+
+  /* Row highlight */
+  .speed-row.highlighted {
+    background: var(--highlight) !important;
+    box-shadow: inset 0 0 0 1.5px var(--highlight-border);
+    border-radius: 4px;
+    z-index: 1;
+    position: relative;
+  }
+  .speed-row.highlighted .cell-alt { color: #fde68a !important; }
+  .speed-row.highlighted .cell-speed { color: #facc15 !important; }
+
+  /* ══════════ SPECIAL RULES ══════════ */
+  .special-item {
+    display: flex;
+    align-items: flex-start;
+    gap: clamp(10px, 2.5vw, 16px);
+    padding: var(--item-py) var(--item-px);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.12s;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  .special-item:last-child { border-bottom: none; }
+  .special-item:nth-child(even) { background: var(--row-alt); }
+  .special-item:active { background: var(--border); }
+
+  .special-country {
+    flex-shrink: 0;
+    font-size: clamp(12px, 2.8vw, 14px);
+    font-weight: 700;
+    color: var(--text);
+    min-width: clamp(70px, 18vw, 110px);
+  }
+  .special-rule {
+    flex: 1;
+    font-size: clamp(13px, 3vw, 15px);
+    font-weight: 500;
+    color: var(--text-muted);
+    line-height: 1.45;
+  }
+  .special-rule .spd {
+    color: var(--speed);
+    font-weight: 700;
+  }
+
+  .special-item.highlighted {
+    background: var(--highlight) !important;
+    box-shadow: inset 0 0 0 1.5px var(--highlight-border);
+    border-radius: 4px;
+    z-index: 1;
+    position: relative;
+  }
+  .special-item.highlighted .special-country { color: #fde68a !important; }
+  .special-item.highlighted .special-rule { color: #fef9c3 !important; }
+  .special-item.highlighted .spd { color: #facc15 !important; }
+
+  /* ══════════ FOOTER ══════════ */
+  .footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: clamp(8px, 1.8vw, 12px) var(--item-px);
+    background: var(--row-alt);
+    border-top: 1px solid var(--border);
+  }
+  .footer span {
+    font-size: clamp(10px, 2.2vw, 12px);
+    color: var(--text-dim);
+    font-weight: 500;
+  }
+
+  /* ══════════ NOTE ══════════ */
+  .note {
+    margin-top: clamp(8px, 2vw, 14px);
+    padding: 0 var(--item-px);
+    font-size: clamp(10px, 2.2vw, 12px);
+    color: var(--text-dim);
+    font-style: italic;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+
+  /* ══════════ LEGEND ══════════ */
+  .legend {
+    display: flex;
+    gap: clamp(8px, 2.5vw, 16px);
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: clamp(8px, 2vw, 14px);
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: clamp(10px, 2.2vw, 12px);
+    color: var(--text-dim);
+    font-weight: 500;
+  }
+  .legend-dot {
+    width: clamp(7px, 1.8vw, 10px);
+    height: clamp(7px, 1.8vw, 10px);
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* ══════════ THEME TOGGLE ══════════ */
+  .theme-toggle {
+    position: fixed;
+    top: clamp(8px, 2vw, 16px);
+    right: clamp(8px, 2vw, 16px);
+    z-index: 100;
+    background: var(--border);
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    padding: 6px 10px;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .theme-toggle:hover { background: var(--border-light); color: var(--text); }
+
+  /* ══════════ LIGHT THEME ══════════ */
+  body.light {
+    --bg:          #f0f4f8;
+    --card-bg:     #ffffff;
+    --row-alt:     #f8fafc;
+    --border:      #e2e8f0;
+    --border-light:#cbd5e1;
+    --text:        #1e293b;
+    --text-muted:  #64748b;
+    --text-dim:    #94a3b8;
+    --accent:      #059669;
+    --accent2:     #0d9488;
+    --speed:       #059669;
+    --alt-color:   #0369a1;
+    --highlight:       rgba(234, 179, 8, 0.18);
+    --highlight-border:#ca8a04;
+    --tab-icao:    #0369a1;
+    --tab-faa:     #7c3aed;
+    --tab-special: #ea580c;
+  }
+  body.light .theme-toggle {
+    background: #fff; border-color: #e2e8f0; color: #64748b;
+  }
+  body.light .theme-toggle:hover {
+    background: #f1f5f9; color: #1e293b;
+  }
+  body.light .header h1 { color: #1e293b; }
+  body.light .card { box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+  body.light .speed-row.highlighted .cell-alt { color: #92400e !important; }
+  body.light .speed-row.highlighted .cell-speed { color: #92400e !important; }
+  body.light .special-item.highlighted .special-country { color: #78350f !important; }
+  body.light .special-item.highlighted .special-rule { color: #78350f !important; }
+  body.light .special-item.highlighted .spd { color: #92400e !important; }
+  body.light .country-tag {
+    background: #f1f5f9;
+    border-color: #e2e8f0;
+    color: #475569;
+  }
+
+  /* ══════════ RESPONSIVE ══════════ */
+  @media (max-width: 260px) {
+    .header .subtitle { display: none; }
+    .country-bar { display: none; }
+  }
+  @media (max-height: 600px) {
+    .header { margin-bottom: 4px; }
+    .badge { display: none; }
+  }
+
+  /* ══════════ SEARCH BAR ══════════ */
+  .search-bar {
+    position: relative;
+    margin-bottom: clamp(10px, 2.5vw, 18px);
+  }
+  .search-bar input {
+    width: 100%;
+    padding: clamp(10px, 2.5vw, 14px) clamp(12px, 3vw, 18px);
+    padding-left: clamp(36px, 8vw, 44px);
+    padding-right: clamp(36px, 8vw, 44px);
+    font-family: inherit;
+    font-size: clamp(13px, 3.2vw, 16px);
+    font-weight: 500;
+    color: var(--text);
+    background: var(--card-bg);
+    border: 1.5px solid var(--border);
+    border-radius: clamp(8px, 2vw, 12px);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .search-bar input:focus {
+    border-color: var(--accent2);
+    box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.15);
+  }
+  .search-bar input::placeholder {
+    color: var(--text-dim);
+    font-weight: 400;
+  }
+  .search-icon {
+    position: absolute;
+    left: clamp(10px, 2.5vw, 14px);
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-dim);
+    font-size: clamp(14px, 3.4vw, 18px);
+    pointer-events: none;
+  }
+  .clear-btn {
+    position: absolute;
+    right: clamp(8px, 2vw, 12px);
+    top: 50%;
+    transform: translateY(-50%);
+    background: var(--border);
+    border: none;
+    border-radius: 50%;
+    width: clamp(22px, 5.5vw, 28px);
+    height: clamp(22px, 5.5vw, 28px);
+    font-size: clamp(12px, 3vw, 16px);
+    color: var(--text-muted);
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-family: inherit;
+    font-weight: 600;
+    transition: background 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .clear-btn.visible { display: flex; }
+  .clear-btn:hover { background: var(--border-light); color: var(--text); }
+
+  .search-count {
+    text-align: center;
+    font-size: clamp(10px, 2.4vw, 12px);
+    color: var(--text-dim);
+    font-weight: 500;
+    margin-top: 6px;
+    display: none;
+  }
+  .search-count.visible { display: block; }
+
+  /* Filter states */
+  .section-wrapper { transition: opacity 0.2s, max-height 0.3s; }
+  .section-wrapper.hidden-section {
+    display: none;
+  }
+  .country-tag {
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .country-tag:hover { border-color: var(--accent2); }
+  .country-tag.matched {
+    background: rgba(34, 211, 238, 0.15);
+    border-color: var(--accent2);
+    color: var(--accent2);
+    font-weight: 600;
+  }
+  body.light .country-tag.matched {
+    background: rgba(3, 105, 161, 0.1);
+    border-color: #0369a1;
+    color: #0369a1;
+  }
+
+  .resize-hint {
+    text-align: center;
+    margin-top: 16px;
+    font-size: 11px;
+    color: var(--text-dim);
+    opacity: 0.6;
+  }
+</style>
+</head>
+<body class="light">
+
+<button class="theme-toggle" onclick="toggleTheme()">
+  <span class="icon">&#x1F319;</span>
+  <span class="label">Dark</span>
+</button>
+
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="header">
+    <span class="logo-text">EVA AIR</span>
+    <h1>Holding Speed</h1>
+    <div class="subtitle">Refer Jeppesen Manual ATC section, State "Rules and Procedures" pages for current information</div>
+    <div class="badge">Quick Reference</div>
+  </div>
+
+  <!-- SEARCH -->
+  <div class="search-bar">
+    <span class="search-icon">&#x1F50D;</span>
+    <input type="text" id="countrySearch" placeholder="Search country... e.g. Japan, Korea" autocomplete="off" autocorrect="off" spellcheck="false">
+    <button class="clear-btn" id="clearBtn" onclick="clearSearch()">&times;</button>
+  </div>
+  <div class="search-count" id="searchCount"></div>
+
+  <!-- ═══════ TABLE 1: ICAO 8168 / PANS-OPS ═══════ -->
+  <div class="section-wrapper" id="section-icao">
+  <div class="section-banner icao">
+    <span class="dot"></span>
+    Table 1 — ICAO 8168
+    <span class="banner-sub">PANS-OPS</span>
+  </div>
+  <div class="card">
+    <div class="country-bar">
+      <span class="country-bar-label">Applies to:</span>
+      <span class="country-tag" data-country="australia" onclick="filterByTag(this)">Australia</span>
+      <span class="country-tag" data-country="austria" onclick="filterByTag(this)">Austria</span>
+      <span class="country-tag" data-country="belgium" onclick="filterByTag(this)">Belgium</span>
+      <span class="country-tag" data-country="cambodia" onclick="filterByTag(this)">Cambodia</span>
+      <span class="country-tag" data-country="china" onclick="filterByTag(this)">China</span>
+      <span class="country-tag" data-country="france" onclick="filterByTag(this)">France</span>
+      <span class="country-tag" data-country="germany" onclick="filterByTag(this)">Germany</span>
+      <span class="country-tag" data-country="hong kong" onclick="filterByTag(this)">Hong Kong</span>
+      <span class="country-tag" data-country="india" onclick="filterByTag(this)">India</span>
+      <span class="country-tag" data-country="indonesia" onclick="filterByTag(this)">Indonesia</span>
+      <span class="country-tag" data-country="italy" onclick="filterByTag(this)">Italy</span>
+      <span class="country-tag star" data-country="korea" onclick="filterByTag(this)">Korea</span>
+      <span class="country-tag" data-country="laos" onclick="filterByTag(this)">Laos</span>
+      <span class="country-tag" data-country="macau" onclick="filterByTag(this)">Macau</span>
+      <span class="country-tag" data-country="malaysia" onclick="filterByTag(this)">Malaysia</span>
+      <span class="country-tag" data-country="netherlands" onclick="filterByTag(this)">Netherlands</span>
+      <span class="country-tag" data-country="new zealand" onclick="filterByTag(this)">New Zealand</span>
+      <span class="country-tag" data-country="taiwan" onclick="filterByTag(this)">Taiwan</span>
+      <span class="country-tag" data-country="thailand" onclick="filterByTag(this)">Thailand</span>
+      <span class="country-tag" data-country="uae" onclick="filterByTag(this)">UAE</span>
+      <span class="country-tag" data-country="uk" onclick="filterByTag(this)">UK (excl. London TMA)</span>
+      <span class="country-tag" data-country="vietnam" onclick="filterByTag(this)">Vietnam</span>
+    </div>
+    <div class="col-headers">
+      <span>Altitude</span>
+      <span>Max Speed</span>
+    </div>
+    <div class="speed-row" onclick="hlRow(this)">
+      <div class="cell cell-alt">0 – 14,000'</div>
+      <div class="cell cell-speed">230 kts</div>
+    </div>
+    <div class="speed-row" onclick="hlRow(this)">
+      <div class="cell cell-alt">14,001 – 20,000'</div>
+      <div class="cell cell-speed">240 kts</div>
+    </div>
+    <div class="speed-row" onclick="hlRow(this)">
+      <div class="cell cell-alt">20,001 – 34,000'</div>
+      <div class="cell cell-speed">265 kts</div>
+    </div>
+    <div class="speed-row" onclick="hlRow(this)">
+      <div class="cell cell-alt">Above 34,000'</div>
+      <div class="cell cell-speed">M 0.83</div>
+    </div>
+    <div class="footer">
+      <span id="footerDate1"></span>
+      <span>EVA AIR</span>
+    </div>
+  </div>
+
+  </div><!-- /section-wrapper icao -->
+
+  <!-- ═══════ TABLE 2: FAA TERPS — Group A ═══════ -->
+  <div class="section-wrapper" id="section-faa">
+  <div class="section-banner faa">
+    <span class="dot"></span>
+    Table 2 — FAA TERPS
+  </div>
+  <div class="card">
+    <div class="country-bar">
+      <span class="country-bar-label">Group A:</span>
+      <span class="country-tag" data-country="canada" onclick="filterByTag(this)">Canada</span>
+      <span class="country-tag" data-country="japan" onclick="filterByTag(this)">Japan (DME fix intersection, etc.)</span>
+      <span class="country-tag star" data-country="korea" onclick="filterByTag(this)">Korea (other aerodromes)</span>
+      <span class="country-tag" data-country="usa" onclick="filterByTag(this)">USA</span>
+    </div>
+    <div class="col-headers">
+      <span>Altitude</span>
+      <span>Max Speed</span>
+    </div>
+    <div class="speed-row" onclick="hlRow(this)">
+      <div class="cell cell-alt">0 – 6,000'</div>
+      <div class="cell cell-speed">200 kts</div>
+    </div>
+    <div class="speed-row" onclick="hlRow(this)">
+      <div class="cell cell-alt">6,001 – 14,000'</div>
+      <div class="cell cell-speed">230 kts</div>
+    </div>
+    <div class="speed-row" onclick="hlRow(this)">
+      <div class="cell cell-alt">Above 14,000'</div>
+      <div class="cell cell-speed">265 kts</div>
+    </div>
+
+    <!-- Divider for Group B -->
+    <div class="country-bar" style="border-top:1px solid var(--border);">
+      <span class="country-bar-label">Group B:</span>
+      <span class="country-tag" data-country="japan" onclick="filterByTag(this)">Japan (overhead Nav aids)</span>
+      <span class="country-tag" data-country="philippines" onclick="filterByTag(this)">Philippines</span>
+    </div>
+    <div class="col-headers">
+      <span>Altitude</span>
+      <span>Max Speed</span>
+    </div>
+    <div class="speed-row" onclick="hlRow(this)">
+      <div class="cell cell-alt">0 – 6,000'</div>
+      <div class="cell cell-speed">210 kts</div>
+    </div>
+    <div class="speed-row" onclick="hlRow(this)">
+      <div class="cell cell-alt">6,001 – 14,000'</div>
+      <div class="cell cell-speed">220 kts</div>
+    </div>
+    <div class="speed-row" onclick="hlRow(this)">
+      <div class="cell cell-alt">Above 14,000'</div>
+      <div class="cell cell-speed">240 kts</div>
+    </div>
+    <div class="footer">
+      <span id="footerDate2"></span>
+      <span>EVA AIR</span>
+    </div>
+  </div>
+
+  </div><!-- /section-wrapper faa -->
+
+  <!-- ═══════ SPECIAL ═══════ -->
+  <div class="section-wrapper" id="section-special">
+  <div class="section-banner special">
+    <span class="dot"></span>
+    Special
+  </div>
+  <div class="card">
+    <div class="special-item" data-country="myanmar" onclick="hlSpecial(this)">
+      <div class="special-country">Myanmar</div>
+      <div class="special-rule"><span class="spd">210 kts</span> to 14,000' <br><span class="spd">240 kts</span> above 14,000'</div>
+    </div>
+    <div class="special-item" data-country="singapore" onclick="hlSpecial(this)">
+      <div class="special-country">Singapore</div>
+      <div class="special-rule"><span class="spd">230 kts</span> to FL 140 <br><span class="spd">265 kts</span> FL 150 – FL 250</div>
+    </div>
+    <div class="special-item" data-country="uk" onclick="hlSpecial(this)">
+      <div class="special-country">UK (London TMA)</div>
+      <div class="special-rule"><span class="spd">220 kts</span> up to FL 140</div>
+    </div>
+    <div class="footer">
+      <span id="footerDate3"></span>
+      <span>EVA AIR</span>
+    </div>
+  </div>
+
+  </div><!-- /section-wrapper special -->
+
+  <!-- Note -->
+  <div class="note">* means extra conditions in Jeppesen Manual</div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item"><span class="legend-dot" style="background:var(--tab-icao)"></span> ICAO 8168</div>
+    <div class="legend-item"><span class="legend-dot" style="background:var(--tab-faa)"></span> FAA TERPS</div>
+    <div class="legend-item"><span class="legend-dot" style="background:var(--tab-special)"></span> Special</div>
+  </div>
+
+  <div class="resize-hint">Tap a row to highlight · Tap a country tag or search to filter</div>
+
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════════════
+   HOLDING SPEED SCRIPTS
+   Handles: date display, auto theme, row highlight,
+            country search/filter with tag click support.
+
+   Three sections: ICAO 8168, FAA TERPS (Group A/B), Special.
+   Each section is wrapped in a .section-wrapper that can
+   be shown/hidden based on country search matches.
+   Country tags are clickable pills with data-country attrs.
+   ══════════════════════════════════════════════════════════ */
+
+// ── Date display ──
+// Format: "DD MMM YYYY" — populate all three section footers
+const now = new Date();
+const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+const dateStr = `${String(now.getDate()).padStart(2,'0')} ${months[now.getMonth()]} ${now.getFullYear()}`;
+document.getElementById('footerDate1').textContent = dateStr;
+document.getElementById('footerDate2').textContent = dateStr;
+document.getElementById('footerDate3').textContent = dateStr;
+
+// ── Auto theme ──
+// Light theme during daytime (06:00–17:59), dark at night
+(function() {
+  const h = now.getHours();
+  if (h >= 6 && h < 18) document.body.classList.add('light');
+  else document.body.classList.remove('light');
+  updateToggleLabel();
+})();
+
+function toggleTheme() {
+  document.body.classList.toggle('light');
+  updateToggleLabel();
+}
+function updateToggleLabel() {
+  const btn = document.querySelector('.theme-toggle');
+  const isLight = document.body.classList.contains('light');
+  btn.querySelector('.icon').innerHTML = isLight ? '&#x1F319;' : '&#x2600;&#xFE0F;';
+  btn.querySelector('.label').textContent = isLight ? 'Dark' : 'Light';
+}
+
+/**
+ * hlRow — Highlight a speed row on tap (single-select).
+ * Tapping the same row again deselects it.
+ * Yellow highlight style defined in CSS (.speed-row.highlighted).
+ * @param {HTMLElement} el - The .speed-row element being tapped
+ */
+function hlRow(el) {
+  const was = el.classList.contains('highlighted');
+  document.querySelectorAll('.highlighted').forEach(r => r.classList.remove('highlighted'));
+  if (!was) el.classList.add('highlighted');
+}
+
+/**
+ * hlSpecial — Same as hlRow but for special section items.
+ * Separate function to allow future differentiation if needed.
+ * @param {HTMLElement} el - The .special-item element being tapped
+ */
+function hlSpecial(el) {
+  const was = el.classList.contains('highlighted');
+  document.querySelectorAll('.highlighted').forEach(r => r.classList.remove('highlighted'));
+  if (!was) el.classList.add('highlighted');
+}
+
+/* ══════════ COUNTRY SEARCH / FILTER ══════════
+   Allows pilots to quickly find which holding speed applies
+   to a specific country/FIR. Two interaction modes:
+   1. Type in the search box → fuzzy filter by country name
+   2. Tap a country tag pill → exact filter by that country
+   Sections with no matching countries are hidden entirely.
+   ══════════════════════════════════════════════════════════ */
+
+// Cache DOM references for filter functionality
+const searchInput = document.getElementById('countrySearch');
+const clearBtn = document.getElementById('clearBtn');
+const searchCount = document.getElementById('searchCount');
+const sections = document.querySelectorAll('.section-wrapper');
+const allTags = document.querySelectorAll('.country-tag[data-country]');
+const specialItems = document.querySelectorAll('.special-item[data-country]');
+
+// Listen for keyboard input in the search field
+searchInput.addEventListener('input', function() {
+  const q = this.value.trim().toLowerCase();
+  clearBtn.classList.toggle('visible', q.length > 0);
+  if (q.length === 0) {
+    resetFilter();
+    return;
+  }
+  applyFilter(q);
+});
+
+/**
+ * filterByTag — Called when a country tag pill is tapped.
+ * Populates the search box with the country name and filters.
+ * Tapping the same tag again clears the filter (toggle behavior).
+ * @param {HTMLElement} el - The .country-tag element being tapped
+ */
+function filterByTag(el) {
+  const country = el.dataset.country;
+  if (searchInput.value.trim().toLowerCase() === country) {
+    clearSearch();
+    return;
+  }
+  searchInput.value = el.textContent.replace(/\*$/, '').trim();
+  applyFilter(country);
+  clearBtn.classList.add('visible');
+}
+
+/**
+ * applyFilter — Core filter logic. Shows/hides sections based
+ * on whether any country tag or special item matches the query.
+ * Matching tags get the 'matched' class (cyan highlight).
+ * Non-matching sections get 'hidden-section' (display:none).
+ * @param {string} q - Lowercase search query
+ */
+function applyFilter(q) {
+  let matchCount = 0;
+
+  sections.forEach(sec => {
+    const tags = sec.querySelectorAll('.country-tag[data-country]');
+    const specials = sec.querySelectorAll('.special-item[data-country]');
+    let sectionMatch = false;
+
+    // Check country tags
+    tags.forEach(tag => {
+      const name = tag.dataset.country;
+      const text = tag.textContent.toLowerCase();
+      const match = name.includes(q) || text.includes(q);
+      tag.classList.toggle('matched', match);
+      if (match) { sectionMatch = true; matchCount++; }
+    });
+
+    // Check special items
+    specials.forEach(item => {
+      const name = item.dataset.country;
+      const text = item.querySelector('.special-country').textContent.toLowerCase();
+      const match = name.includes(q) || text.includes(q);
+      if (match) { sectionMatch = true; matchCount++; }
+    });
+
+    sec.classList.toggle('hidden-section', !sectionMatch);
+  });
+
+  searchCount.textContent = matchCount === 0
+    ? 'No matching countries'
+    : matchCount + ' match' + (matchCount !== 1 ? 'es' : '') + ' found';
+  searchCount.classList.add('visible');
+}
+
+/** clearSearch — Clear search input, hide clear button, restore all sections */
+function clearSearch() {
+  searchInput.value = '';
+  clearBtn.classList.remove('visible');
+  resetFilter();
+  searchInput.blur();
+}
+
+/** resetFilter — Remove all filter visual states and show all sections */
+function resetFilter() {
+  sections.forEach(sec => sec.classList.remove('hidden-section'));
+  allTags.forEach(tag => tag.classList.remove('matched'));
+  searchCount.classList.remove('visible');
+}
+</script>
+</body>
+</html>

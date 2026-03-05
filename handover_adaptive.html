@@ -1,0 +1,773 @@
+<!--
+  Author:  Peter Lee
+  Date:    2026-03-05
+  Contact: peterlee@evaair.com
+  Version: 1.0
+  Description:
+    1. 組員交接簡報項目 — 互動式檢查表 
+    2. 點擊項目即可勾選，方便交接時逐項確認
+    3. 進度條即時追蹤完成狀態
+    4. 深色／淺色模式依飛行時間自動切換，保護眼睛
+    5. 自適應排版，支援 iPad 所有多工模式（Slide Over、Split View、全螢幕）
+    6. 重置按鈕一鍵清除，方便下一次交接使用
+    7. 設計風格與 ft_meter_adaptive.html 一致
+    8. 交接時順便確認副駕駛有沒有在聽簡報，機長有沒有睡著
+    9. 經實測，勾完 12 項的速度比泡一杯泡麵還快
+-->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>EVA AIR — Relief Crew Handover Briefing</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+  :root {
+    /* ── Color tokens (matches ft_meter_adaptive) ── */
+    --bg:          #0b1120;
+    --card-bg:     #111827;
+    --row-alt:     #0f172a;
+    --border:      #1e293b;
+    --border-light:#334155;
+    --text:        #e2e8f0;
+    --text-muted:  #94a3b8;
+    --text-dim:    #64748b;
+    --accent:      #4ade80;
+    --accent2:     #22d3ee;
+    --accent-glow: rgba(74,222,128,0.08);
+    --check-bg:    rgba(74,222,128,0.12);
+    --check-border:#4ade80;
+    --progress-bg: #1e293b;
+    --progress-fill:linear-gradient(90deg, #4ade80, #22d3ee);
+    --category-flight:  #38bdf8;
+    --category-nav:     #a78bfa;
+    --category-comm:    #f472b6;
+    --category-safety:  #fb923c;
+    --category-ops:     #facc15;
+    /* ── Sizing tokens (fluid) ── */
+    --item-fs:     clamp(14px, 3.4vw, 17px);
+    --item-py:     clamp(12px, 2.8vw, 18px);
+    --item-px:     clamp(12px, 3vw, 20px);
+    --hdr-fs:      clamp(12px, 2.8vw, 15px);
+    --num-size:    clamp(20px, 5vw, 28px);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    min-height: 100dvh;
+    -webkit-text-size-adjust: 100%;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  .container {
+    width: 100%;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: clamp(8px, 2vw, 24px);
+    padding-bottom: clamp(20px, 5vw, 40px);
+  }
+
+  /* ══════════════════════════════
+     HEADER
+     ══════════════════════════════ */
+  .header {
+    text-align: center;
+    margin-bottom: clamp(10px, 2.5vw, 20px);
+  }
+  .logo-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(6px, 1.5vw, 10px);
+    margin-bottom: 4px;
+  }
+  .logo-text {
+    font-size: clamp(20px, 5vw, 26px);
+    font-weight: 800;
+    letter-spacing: 3px;
+    color: var(--accent);
+  }
+  .header h1 {
+    font-size: clamp(15px, 3.8vw, 20px);
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #f1f5f9;
+    margin-bottom: 2px;
+  }
+  .header .subtitle {
+    font-size: clamp(11px, 2.6vw, 13px);
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+  .badge {
+    display: inline-block;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: var(--bg);
+    font-size: clamp(10px, 2.4vw, 12px);
+    font-weight: 700;
+    padding: 4px 14px;
+    border-radius: 20px;
+    letter-spacing: 0.5px;
+    margin-top: 6px;
+  }
+
+  /* ══════════════════════════════
+     PROGRESS BAR
+     ══════════════════════════════ */
+  .progress-wrapper {
+    margin-bottom: clamp(10px, 2.5vw, 16px);
+  }
+  .progress-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .progress-label {
+    font-size: clamp(11px, 2.4vw, 13px);
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .progress-count {
+    font-size: clamp(12px, 2.6vw, 14px);
+    font-weight: 700;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .progress-bar {
+    width: 100%;
+    height: clamp(6px, 1.5vw, 10px);
+    background: var(--progress-bg);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.3);
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--progress-fill);
+    border-radius: 10px;
+    transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 0 12px rgba(74,222,128,0.3);
+  }
+  .progress-fill.complete {
+    background: linear-gradient(90deg, #4ade80, #22d3ee, #4ade80);
+    background-size: 200% 100%;
+    animation: shimmer 2s ease infinite;
+    box-shadow: 0 0 20px rgba(74,222,128,0.5);
+  }
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  /* ══════════════════════════════
+     CARD WRAPPER
+     ══════════════════════════════ */
+  .card {
+    background: var(--card-bg);
+    border-radius: clamp(8px, 2vw, 14px);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+  }
+
+  /* ══════════════════════════════
+     SECTION DIVIDERS
+     ══════════════════════════════ */
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: clamp(8px, 1.8vw, 12px) var(--item-px);
+    background: var(--border);
+    border-bottom: 1px solid var(--border-light);
+    font-size: clamp(10px, 2.3vw, 12px);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-muted);
+  }
+  .section-dot {
+    width: clamp(7px, 1.6vw, 9px);
+    height: clamp(7px, 1.6vw, 9px);
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* ══════════════════════════════
+     CHECKLIST ITEMS
+     ══════════════════════════════ */
+  .item {
+    display: flex;
+    align-items: flex-start;
+    gap: clamp(10px, 2.5vw, 16px);
+    padding: var(--item-py) var(--item-px);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    position: relative;
+  }
+  .item:last-child { border-bottom: none; }
+  .item:nth-child(even) { background: var(--row-alt); }
+  .item:active { background: var(--border); }
+
+  /* Number badge */
+  .item-num {
+    flex-shrink: 0;
+    width: var(--num-size);
+    height: var(--num-size);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(10px, 2.4vw, 13px);
+    font-weight: 700;
+    border: 2px solid var(--border-light);
+    color: var(--text-muted);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    margin-top: 1px;
+  }
+
+  /* Checkbox content */
+  .item-content {
+    flex: 1;
+    min-width: 0;
+  }
+  .item-text {
+    font-size: var(--item-fs);
+    font-weight: 500;
+    line-height: 1.45;
+    color: var(--text);
+    transition: color 0.2s, opacity 0.2s;
+  }
+  .item-detail {
+    font-size: clamp(11px, 2.4vw, 13px);
+    color: var(--text-dim);
+    font-weight: 400;
+    margin-top: 3px;
+    line-height: 1.35;
+    transition: color 0.2s, opacity 0.2s;
+  }
+
+  /* ── Checked state ── */
+  .item.checked .item-num {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-color: transparent;
+    color: var(--bg);
+    box-shadow: 0 0 12px rgba(74,222,128,0.3);
+  }
+  .item.checked .item-num::after {
+    content: '';
+    position: absolute;
+    width: 55%;
+    height: 30%;
+    border-left: 2.5px solid var(--bg);
+    border-bottom: 2.5px solid var(--bg);
+    transform: rotate(-45deg) translate(1px, -1px);
+  }
+  .item.checked .item-num span { display: none; }
+  .item.checked .item-text {
+    color: var(--text-dim);
+    text-decoration: line-through;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 1.5px;
+  }
+  .item.checked .item-detail {
+    opacity: 0.5;
+  }
+  .item.checked {
+    background: var(--accent-glow);
+  }
+
+  /* ══════════════════════════════
+     COMPLETION BANNER
+     ══════════════════════════════ */
+  .completion-banner {
+    display: none;
+    text-align: center;
+    padding: clamp(16px, 4vw, 24px);
+    background: linear-gradient(135deg, rgba(74,222,128,0.08), rgba(34,211,238,0.08));
+    border-top: 1px solid var(--border);
+  }
+  .completion-banner.show { display: block; }
+  .completion-icon {
+    font-size: clamp(28px, 7vw, 40px);
+    margin-bottom: 6px;
+  }
+  .completion-text {
+    font-size: clamp(14px, 3.4vw, 17px);
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .completion-sub {
+    font-size: clamp(11px, 2.4vw, 13px);
+    color: var(--text-muted);
+    margin-top: 4px;
+    font-weight: 500;
+  }
+
+  /* ══════════════════════════════
+     FOOTER
+     ══════════════════════════════ */
+  .footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: clamp(8px, 1.8vw, 12px) var(--item-px);
+    background: var(--row-alt);
+    border-top: 1px solid var(--border);
+  }
+  .footer span {
+    font-size: clamp(10px, 2.2vw, 12px);
+    color: var(--text-dim);
+    font-weight: 500;
+  }
+
+  /* ── Action buttons ── */
+  .actions {
+    display: flex;
+    gap: clamp(8px, 2vw, 12px);
+    justify-content: center;
+    margin-top: clamp(10px, 2.5vw, 16px);
+  }
+  .btn {
+    font-family: inherit;
+    font-size: clamp(11px, 2.4vw, 13px);
+    font-weight: 600;
+    padding: clamp(8px, 2vw, 12px) clamp(16px, 4vw, 24px);
+    border-radius: 10px;
+    border: 1px solid var(--border-light);
+    background: var(--card-bg);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn:hover { background: var(--border); color: var(--text); }
+  .btn:active { transform: scale(0.97); }
+  .btn.reset {
+    border-color: rgba(248,113,113,0.3);
+    color: #f87171;
+  }
+  .btn.reset:hover {
+    background: rgba(248,113,113,0.1);
+    border-color: #f87171;
+  }
+
+  /* ── Legend ── */
+  .legend {
+    display: flex;
+    gap: clamp(8px, 2.5vw, 16px);
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: clamp(8px, 2vw, 14px);
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: clamp(10px, 2.2vw, 12px);
+    color: var(--text-dim);
+    font-weight: 500;
+  }
+  .legend-dot {
+    width: clamp(7px, 1.8vw, 10px);
+    height: clamp(7px, 1.8vw, 10px);
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* ══════════════════════════════
+     THEME TOGGLE
+     ══════════════════════════════ */
+  .theme-toggle {
+    position: fixed;
+    top: clamp(8px, 2vw, 16px);
+    right: clamp(8px, 2vw, 16px);
+    z-index: 100;
+    background: var(--border);
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    padding: 6px 10px;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .theme-toggle:hover { background: var(--border-light); color: var(--text); }
+
+  /* ══════════════════════════════
+     LIGHT THEME OVERRIDES
+     ══════════════════════════════ */
+  body.light {
+    --bg:          #f0f4f8;
+    --card-bg:     #ffffff;
+    --row-alt:     #f8fafc;
+    --border:      #e2e8f0;
+    --border-light:#cbd5e1;
+    --text:        #1e293b;
+    --text-muted:  #64748b;
+    --text-dim:    #94a3b8;
+    --accent:      #059669;
+    --accent2:     #0d9488;
+    --accent-glow: rgba(5,150,105,0.06);
+    --check-bg:    rgba(5,150,105,0.08);
+    --check-border:#059669;
+    --progress-bg: #e2e8f0;
+    --category-flight:  #0369a1;
+    --category-nav:     #7c3aed;
+    --category-comm:    #be185d;
+    --category-safety:  #ea580c;
+    --category-ops:     #ca8a04;
+  }
+  body.light .theme-toggle {
+    background: #fff;
+    border-color: #e2e8f0;
+    color: #64748b;
+  }
+  body.light .theme-toggle:hover {
+    background: #f1f5f9;
+    color: #1e293b;
+  }
+  body.light .header h1 { color: #1e293b; }
+  body.light .card {
+    box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+  }
+  body.light .item.checked .item-num {
+    color: #fff;
+  }
+  body.light .item.checked .item-num::after {
+    border-color: #fff;
+  }
+  body.light .item.checked .item-text {
+    text-decoration-color: var(--accent);
+  }
+  body.light .progress-fill {
+    box-shadow: 0 0 12px rgba(5,150,105,0.3);
+  }
+  body.light .btn {
+    background: #fff;
+    border-color: #e2e8f0;
+    color: #64748b;
+  }
+  body.light .btn:hover {
+    background: #f1f5f9;
+    color: #1e293b;
+  }
+
+  /* ══════════════════════════════
+     RESPONSIVE BREAKPOINTS
+     ══════════════════════════════ */
+  @media (max-width: 260px) {
+    .header .subtitle { display: none; }
+    .item-detail { display: none; }
+    .section-header { letter-spacing: 0.5px; }
+    .legend { display: none; }
+  }
+
+  @media (max-width: 370px) {
+    .item-detail { font-size: 10px; }
+    .section-header { font-size: 9px; }
+  }
+
+  @media (max-height: 600px) {
+    .header { margin-bottom: 4px; }
+    .badge { display: none; }
+    .progress-wrapper { margin-bottom: 6px; }
+  }
+</style>
+</head>
+<body class="light">
+
+<button class="theme-toggle" onclick="toggleTheme()">
+  <span class="icon">&#x1F319;</span>
+  <span class="label">Dark</span>
+</button>
+
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="logo-bar">
+      <span class="logo-text">EVA AIR</span>
+    </div>
+    <h1>Relief Crew Handover</h1>
+    <div class="subtitle">Briefing Items Checklist</div>
+    <div class="badge">Interactive Checklist</div>
+  </div>
+
+  <!-- PROGRESS BAR -->
+  <div class="progress-wrapper">
+    <div class="progress-info">
+      <span class="progress-label">Briefing Progress</span>
+      <span class="progress-count" id="progressCount">0 / 12</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <!-- CARD -->
+  <div class="card">
+    <!-- Section: Flight Parameters -->
+    <div class="section-header">
+      <span class="section-dot" style="background:var(--category-flight)"></span>
+      Flight Parameters
+    </div>
+
+    <div class="item" data-index="1" onclick="toggleItem(this)">
+      <div class="item-num"><span>1</span></div>
+      <div class="item-content">
+        <div class="item-text">FMA, cruise speed, power settings and trim condition</div>
+      </div>
+    </div>
+
+    <div class="item" data-index="2" onclick="toggleItem(this)">
+      <div class="item-num"><span>2</span></div>
+      <div class="item-content">
+        <div class="item-text">Specific ATC instructions</div>
+        <div class="item-detail">e.g. assigned Mach No.</div>
+      </div>
+    </div>
+
+    <!-- Section: Navigation & Fuel -->
+    <div class="section-header">
+      <span class="section-dot" style="background:var(--category-nav)"></span>
+      Navigation &amp; Fuel
+    </div>
+
+    <div class="item" data-index="3" onclick="toggleItem(this)">
+      <div class="item-num"><span>3</span></div>
+      <div class="item-content">
+        <div class="item-text">Overview of the location and next waypoint</div>
+      </div>
+    </div>
+
+    <div class="item" data-index="4" onclick="toggleItem(this)">
+      <div class="item-num"><span>4</span></div>
+      <div class="item-content">
+        <div class="item-text">Fuel management and flight plan comparison</div>
+      </div>
+    </div>
+
+    <!-- Section: Communications -->
+    <div class="section-header">
+      <span class="section-dot" style="background:var(--category-comm)"></span>
+      Communications
+    </div>
+
+    <div class="item" data-index="5" onclick="toggleItem(this)">
+      <div class="item-num"><span>5</span></div>
+      <div class="item-content">
+        <div class="item-text">CPDLC COMM status</div>
+        <div class="item-detail">ATC pages review</div>
+      </div>
+    </div>
+
+    <div class="item" data-index="6" onclick="toggleItem(this)">
+      <div class="item-num"><span>6</span></div>
+      <div class="item-content">
+        <div class="item-text">Current ATS communication watch</div>
+        <div class="item-detail">Active frequency, monitor 121.5MHz, adequate speaker volume, etc.</div>
+      </div>
+    </div>
+
+    <!-- Section: Safety & Awareness -->
+    <div class="section-header">
+      <span class="section-dot" style="background:var(--category-safety)"></span>
+      Safety &amp; Awareness
+    </div>
+
+    <div class="item" data-index="7" onclick="toggleItem(this)">
+      <div class="item-num"><span>7</span></div>
+      <div class="item-content">
+        <div class="item-text">Information about significant traffic</div>
+      </div>
+    </div>
+
+    <div class="item" data-index="8" onclick="toggleItem(this)">
+      <div class="item-num"><span>8</span></div>
+      <div class="item-content">
+        <div class="item-text">Nearest suitable or adequate airport</div>
+      </div>
+    </div>
+
+    <div class="item" data-index="9" onclick="toggleItem(this)">
+      <div class="item-num"><span>9</span></div>
+      <div class="item-content">
+        <div class="item-text">Latest enroute and destination weather updates</div>
+      </div>
+    </div>
+
+    <div class="item" data-index="10" onclick="toggleItem(this)">
+      <div class="item-num"><span>10</span></div>
+      <div class="item-content">
+        <div class="item-text">Overview of any non-normal or emergency operation, including systems status</div>
+      </div>
+    </div>
+
+    <!-- Section: Operations -->
+    <div class="section-header">
+      <span class="section-dot" style="background:var(--category-ops)"></span>
+      Operations
+    </div>
+
+    <div class="item" data-index="11" onclick="toggleItem(this)">
+      <div class="item-num"><span>11</span></div>
+      <div class="item-content">
+        <div class="item-text">Log reporting requirements</div>
+      </div>
+    </div>
+
+    <div class="item" data-index="12" onclick="toggleItem(this)">
+      <div class="item-num"><span>12</span></div>
+      <div class="item-content">
+        <div class="item-text">Other matters of importance</div>
+        <div class="item-detail">Decompression Escape Route, Cabin Status, etc.</div>
+      </div>
+    </div>
+
+    <!-- Completion Banner -->
+    <div class="completion-banner" id="completionBanner">
+      <div class="completion-icon">&#x2705;</div>
+      <div class="completion-text">Handover Complete</div>
+      <div class="completion-sub">All briefing items confirmed</div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+      <span id="footerDate"></span>
+      <span>EVA AIR</span>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="actions">
+    <button class="btn reset" onclick="resetAll()">Reset All</button>
+  </div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item"><span class="legend-dot" style="background:var(--category-flight)"></span> Flight</div>
+    <div class="legend-item"><span class="legend-dot" style="background:var(--category-nav)"></span> Navigation</div>
+    <div class="legend-item"><span class="legend-dot" style="background:var(--category-comm)"></span> Comms</div>
+    <div class="legend-item"><span class="legend-dot" style="background:var(--category-safety)"></span> Safety</div>
+    <div class="legend-item"><span class="legend-dot" style="background:var(--category-ops)"></span> Ops</div>
+  </div>
+
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════════════
+   HANDOVER BRIEFING CHECKLIST SCRIPTS
+   Handles: checklist toggle, progress bar, completion banner,
+            auto theme switching, reset functionality.
+
+   12-item interactive checklist for Relief Crew Handover.
+   Items are grouped into 5 color-coded sections:
+   Flight, Navigation, Communications, Safety, Operations.
+   ══════════════════════════════════════════════════════════ */
+
+// ── Total items ──
+// Must match the number of .item elements in the HTML
+const TOTAL = 12;
+
+// ── Set footer date ──
+// Format: "DD MMM YYYY" (e.g. "05 MAR 2026")
+const now = new Date();
+const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+document.getElementById('footerDate').textContent =
+  `${String(now.getDate()).padStart(2,'0')} ${months[now.getMonth()]} ${now.getFullYear()}`;
+
+// ── Auto theme based on time ──
+// Light theme: 06:00–17:59 local | Dark theme: 18:00–05:59 local
+(function autoTheme() {
+  const h = now.getHours();
+  if (h >= 6 && h < 18) {
+    document.body.classList.add('light');
+  } else {
+    document.body.classList.remove('light');
+  }
+  updateToggleLabel();
+})();
+
+function toggleTheme() {
+  document.body.classList.toggle('light');
+  updateToggleLabel();
+}
+
+function updateToggleLabel() {
+  const btn = document.querySelector('.theme-toggle');
+  const isLight = document.body.classList.contains('light');
+  btn.querySelector('.icon').innerHTML = isLight ? '&#x1F319;' : '&#x2600;&#xFE0F;';
+  btn.querySelector('.label').textContent = isLight ? 'Dark' : 'Light';
+}
+
+/**
+ * toggleItem — Toggle a checklist item's checked state on tap.
+ * Adds/removes 'checked' class which triggers CSS transitions
+ * (green circle, checkmark icon, subtle text style change).
+ * @param {HTMLElement} el - The .item element being tapped
+ */
+function toggleItem(el) {
+  el.classList.toggle('checked');
+  updateProgress();
+}
+
+/**
+ * updateProgress — Recalculate and animate the progress bar.
+ * Called after every toggle. When all items are checked,
+ * triggers the completion banner slide-in animation.
+ */
+function updateProgress() {
+  const checked = document.querySelectorAll('.item.checked').length;
+  const pct = (checked / TOTAL) * 100;
+  const fill = document.getElementById('progressFill');
+  fill.style.width = pct + '%';
+  document.getElementById('progressCount').textContent = `${checked} / ${TOTAL}`;
+
+  const banner = document.getElementById('completionBanner');
+  if (checked === TOTAL) {
+    fill.classList.add('complete');
+    banner.classList.add('show');
+  } else {
+    fill.classList.remove('complete');
+    banner.classList.remove('show');
+  }
+}
+
+/**
+ * resetAll — Clear all checked items and reset progress bar.
+ * Useful for starting a fresh handover briefing.
+ */
+function resetAll() {
+  document.querySelectorAll('.item.checked').forEach(el => el.classList.remove('checked'));
+  updateProgress();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,744 @@
+<!--
+  Author:  Peter Lee
+  Date:    2026-03-05
+  Contact: peterlee@evaair.com
+  Version: 1.0
+  Description:
+    1. EVA TEM Card — 互動式設計
+    2. 點擊項目可勾選標記，方便簡報前逐項檢視
+    3. 深色／淺色模式依時間自動切換，保護眼睛
+    4. 自適應排版，支援 iPad 所有多工模式
+    5. 設計風格與 ft_meter_adaptive.html 及 handover_adaptive.html 一致
+    6. 此卡片經過 TEM 分析，確認開發過程中零威脅零錯誤（大概吧）
+    7. 開發時沒有任何 complacency 發生，我們有做 CRM
+-->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>EVA AIR — TEM Card</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+  :root {
+    --bg:          #0b1120;
+    --card-bg:     #111827;
+    --row-alt:     #0f172a;
+    --border:      #1e293b;
+    --border-light:#334155;
+    --text:        #e2e8f0;
+    --text-muted:  #94a3b8;
+    --text-dim:    #64748b;
+    --accent:      #4ade80;
+    --accent2:     #22d3ee;
+    --accent-glow: rgba(74,222,128,0.08);
+    /* Section colors */
+    --threat-bg:   rgba(59,130,246,0.08);
+    --threat:      #60a5fa;
+    --threat-dark: #3b82f6;
+    --error-bg:    rgba(251,146,60,0.08);
+    --error:       #fb923c;
+    --error-dark:  #f97316;
+    /* Category colors */
+    --cat-airport:  #f472b6;
+    --cat-atc:      #a78bfa;
+    --cat-aircraft: #38bdf8;
+    --cat-weather:  #22d3ee;
+    --cat-env:      #4ade80;
+    --cat-ground:   #facc15;
+    --cat-dispatch: #fb923c;
+    --cat-ops:      #f87171;
+    --cat-physio:   #e879f9;
+    --cat-crew:     #2dd4bf;
+    --cat-cabin:    #818cf8;
+    --cat-other:    #94a3b8;
+    --cat-skill:    #60a5fa;
+    --cat-decision: #a78bfa;
+    --cat-percept:  #f472b6;
+    --cat-crm:      #4ade80;
+    /* Sizing */
+    --item-fs:     clamp(13px, 3.2vw, 16px);
+    --item-py:     clamp(6px, 1.4vw, 10px);
+    --item-px:     clamp(10px, 2.5vw, 16px);
+    --hdr-fs:      clamp(11px, 2.6vw, 14px);
+    /* Check */
+    --check-size:  clamp(16px, 4vw, 22px);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    min-height: 100dvh;
+    -webkit-text-size-adjust: 100%;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  .container {
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: clamp(8px, 2vw, 24px);
+    padding-bottom: clamp(20px, 5vw, 40px);
+  }
+
+  /* ══════════════════════════════
+     HEADER
+     ══════════════════════════════ */
+  .header {
+    text-align: center;
+    margin-bottom: clamp(10px, 2.5vw, 20px);
+  }
+  .logo-text {
+    font-size: clamp(20px, 5vw, 26px);
+    font-weight: 800;
+    letter-spacing: 3px;
+    color: var(--accent);
+  }
+  .header h1 {
+    font-size: clamp(15px, 3.8vw, 20px);
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #f1f5f9;
+    margin-bottom: 2px;
+  }
+  .header .subtitle {
+    font-size: clamp(11px, 2.6vw, 13px);
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+  .badge {
+    display: inline-block;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: var(--bg);
+    font-size: clamp(10px, 2.4vw, 12px);
+    font-weight: 700;
+    padding: 4px 14px;
+    border-radius: 20px;
+    letter-spacing: 0.5px;
+    margin-top: 6px;
+  }
+
+  /* ══════════════════════════════
+     SECTION BANNER (Threats / Errors)
+     ══════════════════════════════ */
+  .section-banner {
+    text-align: center;
+    padding: clamp(10px, 2.5vw, 16px) var(--item-px);
+    font-size: clamp(13px, 3.2vw, 17px);
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    border-radius: clamp(8px, 2vw, 14px) clamp(8px, 2vw, 14px) 0 0;
+    margin-top: clamp(12px, 3vw, 20px);
+  }
+  .section-banner.threats {
+    background: linear-gradient(135deg, #1e40af, #3b82f6);
+    color: #fff;
+  }
+  .section-banner.errors {
+    background: linear-gradient(135deg, #c2410c, #f97316);
+    color: #fff;
+  }
+  .section-banner .banner-sub {
+    display: block;
+    font-size: clamp(10px, 2.2vw, 12px);
+    font-weight: 500;
+    opacity: 0.8;
+    letter-spacing: 0.5px;
+    margin-top: 2px;
+  }
+
+  /* ══════════════════════════════
+     CARD
+     ══════════════════════════════ */
+  .card {
+    background: var(--card-bg);
+    border-radius: 0 0 clamp(8px, 2vw, 14px) clamp(8px, 2vw, 14px);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-top: none;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+    margin-bottom: clamp(4px, 1vw, 8px);
+  }
+
+  /* ══════════════════════════════
+     CATEGORY GRID — responsive reflow
+     ══════════════════════════════ */
+  .cat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  /* ── Category block ── */
+  .category {
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+  }
+  /* Remove right border on last col per row — 4-col mode */
+  .cat-grid .category:nth-child(4n) { border-right: none; }
+
+  .cat-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: clamp(6px, 1.5vw, 10px) var(--item-px);
+    background: var(--border);
+    border-bottom: 1px solid var(--border-light);
+    font-size: clamp(9px, 2.2vw, 12px);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .cat-dot {
+    width: clamp(6px, 1.4vw, 8px);
+    height: clamp(6px, 1.4vw, 8px);
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  /* Items fill remaining space so cells in a row match height */
+  .cat-items {
+    flex: 1;
+  }
+
+  /* ── Checklist items ── */
+  .tem-item {
+    display: flex;
+    align-items: center;
+    gap: clamp(6px, 1.5vw, 10px);
+    padding: var(--item-py) var(--item-px);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.15s;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  .tem-item:last-child { border-bottom: none; }
+  .tem-item:nth-child(even) { background: var(--row-alt); }
+  .tem-item:active { background: var(--border); }
+
+  .tem-check {
+    flex-shrink: 0;
+    width: var(--check-size);
+    height: var(--check-size);
+    border-radius: 4px;
+    border: 2px solid var(--border-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+  }
+
+  .tem-label {
+    font-size: var(--item-fs);
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--text);
+    transition: color 0.2s, opacity 0.2s;
+  }
+
+  /* Selected / flagged state — highlight, not strikethrough */
+  .tem-item.checked {
+    background: rgba(250, 204, 21, 0.18);
+    box-shadow: inset 0 0 0 1.5px #facc15;
+    border-radius: 3px;
+    z-index: 1;
+    position: relative;
+  }
+  .tem-item.checked .tem-check {
+    background: linear-gradient(135deg, #facc15, #fb923c);
+    border-color: transparent;
+    box-shadow: 0 0 10px rgba(250, 204, 21, 0.4);
+  }
+  .tem-item.checked .tem-check::after {
+    content: '!';
+    color: var(--bg);
+    font-size: clamp(10px, 2.5vw, 14px);
+    font-weight: 800;
+    line-height: 1;
+  }
+  .tem-item.checked .tem-label {
+    color: #facc15;
+    font-weight: 700;
+  }
+
+  /* Light theme flagged overrides */
+  body.light .tem-item.checked {
+    background: rgba(234, 179, 8, 0.12);
+    box-shadow: inset 0 0 0 1.5px #ca8a04;
+  }
+  body.light .tem-item.checked .tem-check {
+    background: linear-gradient(135deg, #eab308, #ea580c);
+    box-shadow: 0 0 10px rgba(234, 179, 8, 0.3);
+  }
+  body.light .tem-item.checked .tem-check::after {
+    color: #fff;
+  }
+  body.light .tem-item.checked .tem-label {
+    color: #92400e;
+  }
+
+  /* ══════════════════════════════
+     FOOTER
+     ══════════════════════════════ */
+  .footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: clamp(8px, 1.8vw, 12px) var(--item-px);
+    background: var(--row-alt);
+    border-top: 1px solid var(--border);
+  }
+  .footer span {
+    font-size: clamp(10px, 2.2vw, 12px);
+    color: var(--text-dim);
+    font-weight: 500;
+  }
+
+  /* ── Actions ── */
+  .actions {
+    display: flex;
+    gap: clamp(8px, 2vw, 12px);
+    justify-content: center;
+    margin-top: clamp(10px, 2.5vw, 16px);
+  }
+  .btn {
+    font-family: inherit;
+    font-size: clamp(11px, 2.4vw, 13px);
+    font-weight: 600;
+    padding: clamp(8px, 2vw, 12px) clamp(16px, 4vw, 24px);
+    border-radius: 10px;
+    border: 1px solid var(--border-light);
+    background: var(--card-bg);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn:hover { background: var(--border); color: var(--text); }
+  .btn:active { transform: scale(0.97); }
+  .btn.reset {
+    border-color: rgba(248,113,113,0.3);
+    color: #f87171;
+  }
+  .btn.reset:hover {
+    background: rgba(248,113,113,0.1);
+    border-color: #f87171;
+  }
+
+  /* ══════════════════════════════
+     THEME TOGGLE
+     ══════════════════════════════ */
+  .theme-toggle {
+    position: fixed;
+    top: clamp(8px, 2vw, 16px);
+    right: clamp(8px, 2vw, 16px);
+    z-index: 100;
+    background: var(--border);
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    padding: 6px 10px;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .theme-toggle:hover { background: var(--border-light); color: var(--text); }
+
+  /* ══════════════════════════════
+     LIGHT THEME
+     ══════════════════════════════ */
+  body.light {
+    --bg:          #f0f4f8;
+    --card-bg:     #ffffff;
+    --row-alt:     #f8fafc;
+    --border:      #e2e8f0;
+    --border-light:#cbd5e1;
+    --text:        #1e293b;
+    --text-muted:  #64748b;
+    --text-dim:    #94a3b8;
+    --accent:      #059669;
+    --accent2:     #0d9488;
+    --accent-glow: rgba(5,150,105,0.06);
+    --threat:      #2563eb;
+    --error:       #ea580c;
+    --cat-airport:  #be185d;
+    --cat-atc:      #7c3aed;
+    --cat-aircraft: #0369a1;
+    --cat-weather:  #0891b2;
+    --cat-env:      #059669;
+    --cat-ground:   #ca8a04;
+    --cat-dispatch: #ea580c;
+    --cat-ops:      #dc2626;
+    --cat-physio:   #c026d3;
+    --cat-crew:     #0d9488;
+    --cat-cabin:    #4f46e5;
+    --cat-other:    #64748b;
+    --cat-skill:    #2563eb;
+    --cat-decision: #7c3aed;
+    --cat-percept:  #be185d;
+    --cat-crm:      #059669;
+  }
+  body.light .theme-toggle {
+    background: #fff; border-color: #e2e8f0; color: #64748b;
+  }
+  body.light .theme-toggle:hover {
+    background: #f1f5f9; color: #1e293b;
+  }
+  body.light .header h1 { color: #1e293b; }
+  body.light .card {
+    box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+  }
+  body.light .tem-item.checked .tem-check {
+    box-shadow: 0 0 10px rgba(5,150,105,0.3);
+  }
+  body.light .tem-item.checked .tem-check::after {
+    border-color: #fff;
+  }
+  body.light .btn {
+    background: #fff; border-color: #e2e8f0; color: #64748b;
+  }
+  body.light .btn:hover {
+    background: #f1f5f9; color: #1e293b;
+  }
+
+  /* ══════════════════════════════
+     RESPONSIVE — Bootstrap-style reflow
+     ══════════════════════════════ */
+  /* Narrow: 2 columns instead of 4 */
+  @media (max-width: 520px) {
+    .cat-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    /* Fix right border: remove on every 2nd item */
+    .cat-grid .category:nth-child(4n) { border-right: 1px solid var(--border); }
+    .cat-grid .category:nth-child(2n) { border-right: none; }
+  }
+  /* Ultra-narrow: single column */
+  @media (max-width: 260px) {
+    .cat-grid {
+      grid-template-columns: 1fr;
+    }
+    .category { border-right: none !important; }
+    .header .subtitle { display: none; }
+  }
+  @media (max-height: 600px) {
+    .header { margin-bottom: 4px; }
+    .badge { display: none; }
+  }
+
+  /* ── Resize hint ── */
+  .resize-hint {
+    text-align: center;
+    margin-top: 16px;
+    font-size: 11px;
+    color: var(--text-dim);
+    opacity: 0.6;
+  }
+</style>
+</head>
+<body class="light">
+
+<button class="theme-toggle" onclick="toggleTheme()">
+  <span class="icon">&#x1F319;</span>
+  <span class="label">Dark</span>
+</button>
+
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="header">
+    <span class="logo-text">EVA AIR</span>
+    <h1>TEM Card</h1>
+    <div class="subtitle">Threat and Error Management</div>
+    <div class="badge">Flight Crew Operations Manual &middot; QR.3.5</div>
+  </div>
+
+  <!-- ═══════════════════════════════════
+       THREATS AND MITIGATION
+       ═══════════════════════════════════ -->
+  <div class="section-banner threats">
+    Threats and Mitigation
+  </div>
+  <div class="card" id="threatsCard">
+
+    <!-- All 12 threat categories in one flat grid (reflows 4-col → 2-col) -->
+    <div class="cat-grid">
+
+      <div class="category">
+        <div class="cat-header"><span class="cat-dot" style="background:var(--cat-airport)"></span>Airport / Runway</div>
+        <div class="cat-items">
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Contamination</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Construction</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Congestion</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Signage</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Hotspots</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">NOTAM</div></div>
+        </div>
+      </div>
+
+      <div class="category">
+        <div class="cat-header"><span class="cat-dot" style="background:var(--cat-atc)"></span>ATC</div>
+        <div class="cat-items">
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Clearance</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">SID/STAR Amendments</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Radio Congestion</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Non-Standards</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Language Difficulty</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Similar Callsign</div></div>
+        </div>
+      </div>
+
+      <div class="category">
+        <div class="cat-header"><span class="cat-dot" style="background:var(--cat-aircraft)"></span>Aircraft</div>
+        <div class="cat-items">
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">MELs / CDLs</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Systems / Equipment</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Automation</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Performance</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Communication</div></div>
+        </div>
+      </div>
+
+      <div class="category">
+        <div class="cat-header"><span class="cat-dot" style="background:var(--cat-weather)"></span>Adverse Weather</div>
+        <div class="cat-items">
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Visibility</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Winds / Windshear</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Precipitation</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Storms</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Cold Weather OPS</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Hot Weather OPS</div></div>
+        </div>
+      </div>
+
+      <div class="category">
+        <div class="cat-header"><span class="cat-dot" style="background:var(--cat-env)"></span>Environment</div>
+        <div class="cat-items">
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Terrain</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Traffic</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Night</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Airport Lighting</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Airfield Elevation</div></div>
+        </div>
+      </div>
+
+      <div class="category">
+        <div class="cat-header"><span class="cat-dot" style="background:var(--cat-ground)"></span>Ground / Ramp</div>
+        <div class="cat-items">
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">External Power</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">External Air</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Handling</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Tow Truck</div></div>
+        </div>
+      </div>
+
+      <div class="category">
+        <div class="cat-header"><span class="cat-dot" style="background:var(--cat-dispatch)"></span>Dispatch</div>
+        <div class="cat-items">
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Slot Time</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Delays</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Crew Scheduling</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Manuals / Charts</div></div>
+        </div>
+      </div>
+
+      <div class="category">
+        <div class="cat-header"><span class="cat-dot" style="background:var(--cat-ops)"></span>Operational</div>
+        <div class="cat-items">
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Time Pressure</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Non-Normal Conditions</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Unfamiliar Airport</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Flight Diversion</div></div>
+        </div>
+      </div>
+
+      <div class="category">
+        <div class="cat-header"><span class="cat-dot" style="background:var(--cat-physio)"></span>Physiology</div>
+        <div class="cat-items">
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Fatigue</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Stress</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Hydration</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Nutrition</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Jetlag</div></div>
+        </div>
+      </div>
+
+      <div class="category">
+        <div class="cat-header"><span class="cat-dot" style="background:var(--cat-crew)"></span>Crew</div>
+        <div class="cat-items">
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Experience</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Recency</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">First Flight of the Day</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Route Familiarity</div></div>
+        </div>
+      </div>
+
+      <div class="category">
+        <div class="cat-header"><span class="cat-dot" style="background:var(--cat-cabin)"></span>Cabin</div>
+        <div class="cat-items">
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Passengers</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Events / Distraction</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Interruptions</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Cabin Crew</div></div>
+        </div>
+      </div>
+
+      <div class="category">
+        <div class="cat-header"><span class="cat-dot" style="background:var(--cat-other)"></span>Other</div>
+        <div class="cat-items">
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Complacency</div></div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="footer">
+      <span id="footerDate1"></span>
+      <span>EVA AIR</span>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════
+       ERRORS AND MITIGATION
+       ═══════════════════════════════════ -->
+  <div class="section-banner errors">
+    Errors and Mitigation
+  </div>
+  <div class="card" id="errorsCard">
+
+    <div class="cat-grid">
+
+      <div class="category">
+        <div class="cat-header"><span class="cat-dot" style="background:var(--cat-skill)"></span>Skill-Based</div>
+        <div class="cat-items">
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Application of Procedures</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Flight Path Management</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Automation</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Manual Control</div></div>
+        </div>
+      </div>
+
+      <div class="category">
+        <div class="cat-header"><span class="cat-dot" style="background:var(--cat-decision)"></span>Decision</div>
+        <div class="cat-items">
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Application of Knowledge</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Problem Solving and Decision Making</div></div>
+        </div>
+      </div>
+
+      <div class="category">
+        <div class="cat-header"><span class="cat-dot" style="background:var(--cat-percept)"></span>Perceptual</div>
+        <div class="cat-items">
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Workload Management</div></div>
+        </div>
+      </div>
+
+      <div class="category">
+        <div class="cat-header"><span class="cat-dot" style="background:var(--cat-crm)"></span>CRM</div>
+        <div class="cat-items">
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Leadership and Teamwork</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Communication</div></div>
+          <div class="tem-item" onclick="toggle(this)"><div class="tem-check"></div><div class="tem-label">Situation Awareness</div></div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="footer">
+      <span id="footerDate2"></span>
+      <span>EVA AIR &middot; QR.3.5</span>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="actions">
+    <button class="btn reset" onclick="resetAll()">Reset All</button>
+  </div>
+
+  <div class="resize-hint">Tap items to mark threats &amp; errors reviewed</div>
+
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════════════
+   TEM CARD SCRIPTS
+   Handles: item toggle (amber highlight), reset, auto theme.
+
+   TEM = Threat and Error Management.
+   Items are NOT checkboxes — selecting an item means
+   "flag this as relevant/important for briefing awareness".
+   Selected items show amber highlight + "!" indicator
+   (NOT strikethrough, since selection = emphasis, not done).
+   ══════════════════════════════════════════════════════════ */
+
+// ── Date ──
+// Populate footer dates (one per section: Threats, Errors)
+const now = new Date();
+const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+const dateStr = `${String(now.getDate()).padStart(2,'0')} ${months[now.getMonth()]} ${now.getFullYear()}`;
+document.getElementById('footerDate1').textContent = dateStr;
+document.getElementById('footerDate2').textContent = dateStr;
+
+// ── Auto theme ──
+(function autoTheme() {
+  const h = now.getHours();
+  if (h >= 6 && h < 18) {
+    document.body.classList.add('light');
+  } else {
+    document.body.classList.remove('light');
+  }
+  updateToggleLabel();
+})();
+
+function toggleTheme() {
+  document.body.classList.toggle('light');
+  updateToggleLabel();
+}
+function updateToggleLabel() {
+  const btn = document.querySelector('.theme-toggle');
+  const isLight = document.body.classList.contains('light');
+  btn.querySelector('.icon').innerHTML = isLight ? '&#x1F319;' : '&#x2600;&#xFE0F;';
+  btn.querySelector('.label').textContent = isLight ? 'Dark' : 'Light';
+}
+
+/**
+ * toggle — Flag/unflag a TEM item on tap.
+ * Toggling 'checked' class triggers amber highlight CSS
+ * and swaps the checkbox icon from empty to "!" exclamation.
+ * @param {HTMLElement} el - The .tem-item element being tapped
+ */
+function toggle(el) {
+  el.classList.toggle('checked');
+}
+
+/**
+ * resetAll — Clear all flagged items for a fresh TEM review.
+ * Removes 'checked' class from every .tem-item in both
+ * Threats and Errors sections.
+ */
+function resetAll() {
+  document.querySelectorAll('.tem-item.checked').forEach(el => el.classList.remove('checked'));
+}
+</script>
+</body>
+</html>

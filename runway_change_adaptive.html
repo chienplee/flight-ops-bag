@@ -1,0 +1,542 @@
+<!--
+  Author:  Peter Lee
+  Date:    2026-03-05
+  Contact: peterlee@evaair.com
+  Version: 1.0
+  Description:
+    1. 跑道變更與轉降處理 — 互動式檢查表
+    2. 點擊項目即可勾選，方便逐項確認
+    3. 進度條即時追蹤完成狀態
+    4. 深色／淺色模式依飛行時間自動切換，保護眼睛
+    5. 自適應排版，支援 iPad 所有多工模式
+    6. 設計風格與其他 adaptive 檔案一致
+    7. 跑道變更時請保持冷靜，此頁面已幫你排好順序
+    8. 開發過程中沒有任何跑道被佔用
+-->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>EVA AIR — Managing Runway Changes &amp; Diversions</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+  :root {
+    --bg:          #0b1120;
+    --card-bg:     #111827;
+    --row-alt:     #0f172a;
+    --border:      #1e293b;
+    --border-light:#334155;
+    --text:        #e2e8f0;
+    --text-muted:  #94a3b8;
+    --text-dim:    #64748b;
+    --accent:      #4ade80;
+    --accent2:     #22d3ee;
+    --accent-glow: rgba(74,222,128,0.08);
+    --progress-bg: #1e293b;
+    --progress-fill:linear-gradient(90deg, #4ade80, #22d3ee);
+    --item-fs:     clamp(15px, 3.6vw, 18px);
+    --item-py:     clamp(14px, 3.2vw, 20px);
+    --item-px:     clamp(14px, 3.5vw, 22px);
+    --num-size:    clamp(28px, 7vw, 38px);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    min-height: 100dvh;
+    -webkit-text-size-adjust: 100%;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  .container {
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
+    padding: clamp(8px, 2vw, 24px);
+    padding-bottom: clamp(20px, 5vw, 40px);
+  }
+
+  /* ══════════ HEADER ══════════ */
+  .header {
+    text-align: center;
+    margin-bottom: clamp(10px, 2.5vw, 20px);
+  }
+  .logo-text {
+    font-size: clamp(20px, 5vw, 26px);
+    font-weight: 800;
+    letter-spacing: 3px;
+    color: var(--accent);
+  }
+  .header h1 {
+    font-size: clamp(14px, 3.6vw, 19px);
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #f1f5f9;
+    margin-bottom: 2px;
+  }
+  .header .subtitle {
+    font-size: clamp(11px, 2.6vw, 13px);
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+  .badge {
+    display: inline-block;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: var(--bg);
+    font-size: clamp(10px, 2.4vw, 12px);
+    font-weight: 700;
+    padding: 4px 14px;
+    border-radius: 20px;
+    letter-spacing: 0.5px;
+    margin-top: 6px;
+  }
+
+  /* ══════════ PROGRESS ══════════ */
+  .progress-wrapper {
+    margin-bottom: clamp(10px, 2.5vw, 16px);
+  }
+  .progress-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .progress-label {
+    font-size: clamp(11px, 2.4vw, 13px);
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .progress-count {
+    font-size: clamp(12px, 2.6vw, 14px);
+    font-weight: 700;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .progress-bar {
+    width: 100%;
+    height: clamp(6px, 1.5vw, 10px);
+    background: var(--progress-bg);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.3);
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--progress-fill);
+    border-radius: 10px;
+    transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 0 12px rgba(74,222,128,0.3);
+  }
+  .progress-fill.complete {
+    background: linear-gradient(90deg, #4ade80, #22d3ee, #4ade80);
+    background-size: 200% 100%;
+    animation: shimmer 2s ease infinite;
+    box-shadow: 0 0 20px rgba(74,222,128,0.5);
+  }
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  /* ══════════ CARD ══════════ */
+  .card {
+    background: var(--card-bg);
+    border-radius: clamp(8px, 2vw, 14px);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+  }
+
+  /* ══════════ CHECKLIST ITEMS ══════════ */
+  .item {
+    display: flex;
+    align-items: center;
+    gap: clamp(12px, 3vw, 18px);
+    padding: var(--item-py) var(--item-px);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    position: relative;
+  }
+  .item:last-child { border-bottom: none; }
+  .item:nth-child(even) { background: var(--row-alt); }
+  .item:active { background: var(--border); }
+
+  .item-num {
+    flex-shrink: 0;
+    width: var(--num-size);
+    height: var(--num-size);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(13px, 3.2vw, 17px);
+    font-weight: 800;
+    border: 2.5px solid var(--border-light);
+    color: var(--text-muted);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+  }
+
+  .item-text {
+    flex: 1;
+    font-size: var(--item-fs);
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--text);
+    transition: color 0.2s, opacity 0.2s;
+    letter-spacing: 0.3px;
+  }
+
+  /* ── Checked state ── */
+  .item.checked .item-num {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-color: transparent;
+    color: var(--bg);
+    box-shadow: 0 0 14px rgba(74,222,128,0.35);
+  }
+  .item.checked .item-num::after {
+    content: '';
+    position: absolute;
+    width: 55%;
+    height: 30%;
+    border-left: 2.5px solid var(--bg);
+    border-bottom: 2.5px solid var(--bg);
+    transform: rotate(-45deg) translate(1px, -1px);
+  }
+  .item.checked .item-num span { display: none; }
+  .item.checked .item-text {
+    color: var(--text-dim);
+    text-decoration: line-through;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 1.5px;
+  }
+  .item.checked {
+    background: var(--accent-glow);
+  }
+
+  /* ══════════ COMPLETION ══════════ */
+  .completion-banner {
+    display: none;
+    text-align: center;
+    padding: clamp(16px, 4vw, 24px);
+    background: linear-gradient(135deg, rgba(74,222,128,0.08), rgba(34,211,238,0.08));
+    border-top: 1px solid var(--border);
+  }
+  .completion-banner.show { display: block; }
+  .completion-icon { font-size: clamp(28px, 7vw, 40px); margin-bottom: 6px; }
+  .completion-text {
+    font-size: clamp(14px, 3.4vw, 17px);
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .completion-sub {
+    font-size: clamp(11px, 2.4vw, 13px);
+    color: var(--text-muted);
+    margin-top: 4px;
+    font-weight: 500;
+  }
+
+  /* ══════════ FOOTER ══════════ */
+  .footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: clamp(8px, 1.8vw, 12px) var(--item-px);
+    background: var(--row-alt);
+    border-top: 1px solid var(--border);
+  }
+  .footer span {
+    font-size: clamp(10px, 2.2vw, 12px);
+    color: var(--text-dim);
+    font-weight: 500;
+  }
+
+  /* ── Actions ── */
+  .actions {
+    display: flex;
+    gap: clamp(8px, 2vw, 12px);
+    justify-content: center;
+    margin-top: clamp(10px, 2.5vw, 16px);
+  }
+  .btn {
+    font-family: inherit;
+    font-size: clamp(11px, 2.4vw, 13px);
+    font-weight: 600;
+    padding: clamp(8px, 2vw, 12px) clamp(16px, 4vw, 24px);
+    border-radius: 10px;
+    border: 1px solid var(--border-light);
+    background: var(--card-bg);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn:hover { background: var(--border); color: var(--text); }
+  .btn:active { transform: scale(0.97); }
+  .btn.reset {
+    border-color: rgba(248,113,113,0.3);
+    color: #f87171;
+  }
+  .btn.reset:hover {
+    background: rgba(248,113,113,0.1);
+    border-color: #f87171;
+  }
+
+  /* ══════════ THEME TOGGLE ══════════ */
+  .theme-toggle {
+    position: fixed;
+    top: clamp(8px, 2vw, 16px);
+    right: clamp(8px, 2vw, 16px);
+    z-index: 100;
+    background: var(--border);
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    padding: 6px 10px;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .theme-toggle:hover { background: var(--border-light); color: var(--text); }
+
+  /* ══════════ LIGHT THEME ══════════ */
+  body.light {
+    --bg:          #f0f4f8;
+    --card-bg:     #ffffff;
+    --row-alt:     #f8fafc;
+    --border:      #e2e8f0;
+    --border-light:#cbd5e1;
+    --text:        #1e293b;
+    --text-muted:  #64748b;
+    --text-dim:    #94a3b8;
+    --accent:      #059669;
+    --accent2:     #0d9488;
+    --accent-glow: rgba(5,150,105,0.06);
+    --progress-bg: #e2e8f0;
+  }
+  body.light .theme-toggle {
+    background: #fff; border-color: #e2e8f0; color: #64748b;
+  }
+  body.light .theme-toggle:hover {
+    background: #f1f5f9; color: #1e293b;
+  }
+  body.light .header h1 { color: #1e293b; }
+  body.light .card { box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+  body.light .item.checked .item-num { color: #fff; }
+  body.light .item.checked .item-num::after { border-color: #fff; }
+  body.light .btn {
+    background: #fff; border-color: #e2e8f0; color: #64748b;
+  }
+  body.light .btn:hover {
+    background: #f1f5f9; color: #1e293b;
+  }
+
+  /* ══════════ RESPONSIVE ══════════ */
+  @media (max-width: 260px) {
+    .header .subtitle { display: none; }
+  }
+  @media (max-height: 600px) {
+    .header { margin-bottom: 4px; }
+    .badge { display: none; }
+    .progress-wrapper { margin-bottom: 6px; }
+  }
+</style>
+</head>
+<body class="light">
+
+<button class="theme-toggle" onclick="toggleTheme()">
+  <span class="icon">&#x1F319;</span>
+  <span class="label">Dark</span>
+</button>
+
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="header">
+    <span class="logo-text">EVA AIR</span>
+    <h1>Runway Changes &amp; Diversions</h1>
+    <div class="subtitle">Managing Runway Changes and Diversions</div>
+    <div class="badge">Interactive Checklist</div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="progress-wrapper">
+    <div class="progress-info">
+      <span class="progress-label">Progress</span>
+      <span class="progress-count" id="progressCount">0 / 8</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <!-- CARD -->
+  <div class="card">
+
+    <div class="item" onclick="toggleItem(this)">
+      <div class="item-num"><span>1</span></div>
+      <div class="item-text">NOTAMs</div>
+    </div>
+
+    <div class="item" onclick="toggleItem(this)">
+      <div class="item-num"><span>2</span></div>
+      <div class="item-text">ATIS</div>
+    </div>
+
+    <div class="item" onclick="toggleItem(this)">
+      <div class="item-num"><span>3</span></div>
+      <div class="item-text">OPT</div>
+    </div>
+
+    <div class="item" onclick="toggleItem(this)">
+      <div class="item-num"><span>4</span></div>
+      <div class="item-text">FLAP Setting</div>
+    </div>
+
+    <div class="item" onclick="toggleItem(this)">
+      <div class="item-num"><span>5</span></div>
+      <div class="item-text">FMC</div>
+    </div>
+
+    <div class="item" onclick="toggleItem(this)">
+      <div class="item-num"><span>6</span></div>
+      <div class="item-text">MCP / Trim Set</div>
+    </div>
+
+    <div class="item" onclick="toggleItem(this)">
+      <div class="item-num"><span>7</span></div>
+      <div class="item-text">Briefing</div>
+    </div>
+
+    <div class="item" onclick="toggleItem(this)">
+      <div class="item-num"><span>8</span></div>
+      <div class="item-text">Checklists</div>
+    </div>
+
+    <!-- Completion -->
+    <div class="completion-banner" id="completionBanner">
+      <div class="completion-icon">&#x2705;</div>
+      <div class="completion-text">All Items Complete</div>
+      <div class="completion-sub">Ready for runway change / diversion</div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+      <span id="footerDate"></span>
+      <span>EVA AIR</span>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="actions">
+    <button class="btn reset" onclick="resetAll()">Reset All</button>
+  </div>
+
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════════════
+   RUNWAY CHANGE / DIVERSION CHECKLIST SCRIPTS
+   Handles: checklist toggle, progress bar, completion banner,
+            auto theme switching, reset functionality.
+
+   8-item interactive checklist for runway change and
+   diversion procedures. Items follow sequential order:
+   NOTAMs → ATIS → OPT → FLAP → FMC → MCP/Trim → Brief → CL
+   ══════════════════════════════════════════════════════════ */
+
+// Total checklist items — must match .item count in HTML
+const TOTAL = 8;
+
+// ── Date display ──
+// Format: "DD MMM YYYY" for the footer
+const now = new Date();
+const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+document.getElementById('footerDate').textContent =
+  `${String(now.getDate()).padStart(2,'0')} ${months[now.getMonth()]} ${now.getFullYear()}`;
+
+// ── Auto theme ──
+// Light theme during daytime (06:00–17:59), dark at night
+(function() {
+  const h = now.getHours();
+  if (h >= 6 && h < 18) document.body.classList.add('light');
+  else document.body.classList.remove('light');
+  updateToggleLabel();
+})();
+
+function toggleTheme() {
+  document.body.classList.toggle('light');
+  updateToggleLabel();
+}
+function updateToggleLabel() {
+  const btn = document.querySelector('.theme-toggle');
+  const isLight = document.body.classList.contains('light');
+  btn.querySelector('.icon').innerHTML = isLight ? '&#x1F319;' : '&#x2600;&#xFE0F;';
+  btn.querySelector('.label').textContent = isLight ? 'Dark' : 'Light';
+}
+
+/**
+ * toggleItem — Toggle a checklist item on tap.
+ * Updates visual state (green check) and recalculates progress.
+ * @param {HTMLElement} el - The .item element being tapped
+ */
+function toggleItem(el) {
+  el.classList.toggle('checked');
+  updateProgress();
+}
+
+/**
+ * updateProgress — Recalculate progress bar and check completion.
+ * When all 8 items are checked, shows the completion banner.
+ */
+function updateProgress() {
+  const checked = document.querySelectorAll('.item.checked').length;
+  const pct = (checked / TOTAL) * 100;
+  const fill = document.getElementById('progressFill');
+  fill.style.width = pct + '%';
+  document.getElementById('progressCount').textContent = `${checked} / ${TOTAL}`;
+  const banner = document.getElementById('completionBanner');
+  if (checked === TOTAL) {
+    fill.classList.add('complete');
+    banner.classList.add('show');
+  } else {
+    fill.classList.remove('complete');
+    banner.classList.remove('show');
+  }
+}
+
+/**
+ * resetAll — Clear all items and reset progress bar to zero.
+ * Ready for the next runway change or diversion event.
+ */
+function resetAll() {
+  document.querySelectorAll('.item.checked').forEach(el => el.classList.remove('checked'));
+  updateProgress();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+# Only track HTML files — ignore source images, PDFs, and other assets
+*.png
+*.jpg
+*.jpeg
+*.pdf
+*.PDF
+.DS_Store
+.claude/
