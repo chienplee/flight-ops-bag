@@ -6,3 +6,5 @@
 *.PDF
 .DS_Store
 .claude/
+dist/
+node_modules/
