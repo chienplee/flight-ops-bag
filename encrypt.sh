@@ -35,7 +35,7 @@ for file in "${HTML_FILES[@]}"; do
 
   npx staticrypt "$file" \
     --password "$SITE_PASSWORD" \
-    --output "dist/$file" \
+    --directory "dist" \
     --template-title "Flight Ops Bag" \
     --template-instructions "Enter the staff password to access Flight Ops Bag." \
     --template-color-primary "#4ade80" \
